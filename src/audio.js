@@ -80,6 +80,15 @@ export const sfx = {
     tone(900, 0.04, { vol: 0.2, slide: 600 });
     tone(1100, 0.05, { vol: 0.2, slide: 700, delay: 0.07 });
   },
+  warn() { tone(1400, 0.05, { vol: 0.15 }); tone(1400, 0.05, { vol: 0.15, delay: 0.08 }); },
+  launch() {
+    tone(180, 1.4, { slide: 2400, vol: 0.3 });
+    tone(90, 1.4, { type: 'sawtooth', slide: 1200, vol: 0.15 });
+    noise(1.2, { vol: 0.35, freq: 3000 });
+  },
+  twinkle() {
+    [96, 91, 96, 100].forEach((m, i) => tone(midi(m), 0.08, { type: 'triangle', delay: i * 0.07, vol: 0.25 }));
+  },
   boing(v = 1) { tone(140, 0.28, { type: 'triangle', slide: 620, vol: 0.5 * v }); },
   land() {
     [72, 76, 79, 84, 79, 84].forEach((m, i) => tone(midi(m), 0.11, { delay: 0.25 + i * 0.08, vol: 0.28 }));

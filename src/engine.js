@@ -5,6 +5,9 @@ export const H = 288;
 const GROUND = 266;
 const PAD_Y = GROUND - 9;
 const SAFE_V = 38;
+const FRENZY_MAX = 6;   // flaps-in-a-hurry before the rooster blasts off
+const FRENZY_DECAY = 1.6; // how fast the frenzy calms down per second
+const FRENZY_WARN = 3.5;
 const FONT = '8px "Press Start 2P", monospace';
 const BIG_FONT = '16px "Press Start 2P", monospace';
 
@@ -169,7 +172,7 @@ export function createGame() {
     ch: { x: W / 2, y: 150, vx: 0, vy: 0, face: 1, flapAnim: 0 },
     pad: { x: W / 2 - 22, w: 44, vx: 0, sag: 0 },
     cfg: levelCfg(1), wind: 0, windDir: 1, feed: 0, junk: [], parts: [],
-    msg: [], bonus: 0, bounces: 0,
+    msg: [], bonus: 0, bounces: 0, frenzy: 0,
   };
 
   function setMode(m) { s.mode = m; s.modeT = 0; }
@@ -185,6 +188,7 @@ export function createGame() {
     const c = (s.cfg = levelCfg(s.level));
     s.windDir = Math.random() < 0.5 ? -1 : 1;
     s.feed = c.feed;
+    s.frenzy = 0;
     s.ch = { x: rand(30, W - 30), y: 32, vx: 0, vy: 0, face: 1, flapAnim: 0 };
     s.pad = { x: rand(8, W - 8 - c.padW), w: c.padW, vx: c.padSpeed * (Math.random() < 0.5 ? -1 : 1), sag: 0 };
     s.junk = [];
@@ -217,6 +221,23 @@ export function createGame() {
     setMode('crash');
   }
 
+  // Over-flapping: the rooster goes ballistic and rockets off into the void
+  function launch() {
+    s.msg = ['TOO MUCH FLAPPING!', 'LOST IN SPACE'];
+    s.ch.vx *= 0.3;
+    s.ch.vy = Math.min(s.ch.vy, -60);
+    sfx.launch();
+    setMode('launch');
+  }
+
+  function lostInSpace(why) {
+    s.lives--;
+    s.msg = why;
+    s.parts.push({ x: s.ch.x, y: 13, vx: 0, vy: 0, life: 1.2, c: 'Y', spark: true });
+    sfx.twinkle();
+    setMode('crash');
+  }
+
   function land() {
     const ch = s.ch;
     const soft = Math.max(0, Math.round((SAFE_V - ch.vy) * 4));
@@ -245,6 +266,7 @@ export function createGame() {
     // particles
     s.parts = s.parts.filter((p) => (p.life -= dt) > 0);
     s.parts.forEach((p) => {
+      if (p.spark) return;
       p.vy += 60 * dt; p.vx *= 1 - dt * 1.5;
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.y > GROUND - 1) { p.y = GROUND - 1; p.vy *= -0.3; p.vx *= 0.5; }
@@ -274,13 +296,17 @@ export function createGame() {
       ch.vy = Math.min(ch.vy + c.g * dt, 130);
 
       s.flapCd -= dt;
+      s.frenzy = Math.max(0, s.frenzy - FRENZY_DECAY * dt);
       if ((tap || s.input.flap) && s.flapCd <= 0) {
         if (s.feed > 0) {
           ch.vy = Math.max(ch.vy - 36, -55);
           s.feed--;
           s.flapCd = 0.2;
           ch.flapAnim = 0.14;
+          s.frenzy += 1;
           sfx.flap();
+          if (s.frenzy >= FRENZY_MAX) { launch(); return; }
+          if (s.frenzy >= FRENZY_WARN) sfx.warn();
         } else if (tap) {
           sfx.empty();
         }
@@ -319,6 +345,18 @@ export function createGame() {
         ch.y = GROUND - 6;
         crash(['MISSED THE', 'TRAMPOLINE!']);
       }
+      return;
+    }
+
+    if (s.mode === 'launch') {
+      ch.vy -= 260 * dt;
+      ch.y += ch.vy * dt;
+      ch.x += ch.vx * dt + Math.sin(s.t * 40) * 0.6;
+      ch.flapAnim = Math.sin(s.t * 40) > 0 ? 1 : 0;
+      if (Math.random() < 0.8) {
+        s.parts.push({ x: ch.x + rand(-3, 3), y: ch.y + 6, vx: rand(-15, 15), vy: rand(20, 60), life: rand(0.3, 0.7), c: Math.random() < 0.5 ? 'W' : 'Y' });
+      }
+      if (ch.y < -20) lostInSpace(s.msg);
       return;
     }
 
@@ -429,6 +467,11 @@ export function createGame() {
     ctx.fillRect(W - 7, 75 - bh, 3, bh);
     ctx.fillStyle = PAL.W; ctx.fillRect(W - 10, safeY, 9, 1);
     text(ctx, 'V', W - 18, 15, v <= SAFE_V ? 'G' : 'R');
+    // over-flap warning
+    if (s.mode === 'play' && s.frenzy >= FRENZY_WARN && Math.floor(s.t * 8) % 2) {
+      text(ctx, 'EASY! TOO MUCH FLAP', W / 2, 48, 'R', 'center');
+    }
+    if (s.mode === 'launch') text(ctx, 'WHOOOAAA!', W / 2, 48, 'Y', 'center');
     // wind
     if (s.cfg.wind) {
       const n = Math.max(1, Math.round(Math.abs(s.wind) / 10));
@@ -458,6 +501,13 @@ export function createGame() {
 
     if (s.mode !== 'crash' && s.mode !== 'gameover') drawCock(ctx);
     for (const p of s.parts) {
+      if (p.spark) {
+        const r = 1 + Math.floor((1.2 - p.life) * 6) % 4;
+        ctx.fillStyle = PAL[Math.floor(s.t * 12) % 2 ? 'Y' : 'W'];
+        ctx.fillRect(Math.round(p.x) - r, Math.round(p.y), r * 2 + 1, 1);
+        ctx.fillRect(Math.round(p.x), Math.round(p.y) - r, 1, r * 2 + 1);
+        continue;
+      }
       ctx.fillStyle = PAL[p.c];
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.c === 'W' ? 2 : 1, 1);
     }
@@ -477,7 +527,8 @@ export function createGame() {
       text(ctx, 'FLAP to slow down', W / 2, 100, 'L', 'center');
       text(ctx, 'and land SOFTLY on', W / 2, 111, 'L', 'center');
       text(ctx, 'the trampoline!', W / 2, 122, 'L', 'center');
-      if (Math.floor(s.t * 2) % 2) text(ctx, 'TAP TO START', W / 2, 140, 'Y', 'center');
+      text(ctx, "Don't over-flap!", W / 2, 154, 'R', 'center');
+      if (Math.floor(s.t * 2) % 2) text(ctx, 'TAP TO START', W / 2, 138, 'Y', 'center');
       text(ctx, 'HI ' + String(s.hi).padStart(5, '0'), W / 2, 272, 'W', 'center');
     } else if (s.mode === 'ready') {
       box(ctx, ['LEVEL ' + s.level, levelHint()], 110, 'b');
