@@ -1,0 +1,68 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root {
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Press Start 2P', monospace;
+}
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: none;
+  border: 2px solid #5555ff;
+  box-shadow: 0 0 0 2px #0000aa;
+}
+.mute {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  font: 8px 'Press Start 2P', monospace;
+  color: #55ffff;
+  background: #000;
+  border: 1px solid #55ffff;
+  padding: 4px;
+  touch-action: none;
+}
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 10px;
+  padding: 10px 12px 12px;
+  height: 120px;
+  flex-shrink: 0;
+}
+.pad-btn {
+  font: 16px 'Press Start 2P', monospace;
+  color: #fff;
+  background: #0000aa;
+  border: 3px solid #55ffff;
+  box-shadow: inset -4px -4px 0 #000066, inset 4px 4px 0 #5555ff;
+  touch-action: none;
+  border-radius: 0;
+}
+.pad-btn:active { background: #5555ff; box-shadow: inset 4px 4px 0 #000066; }
+.pad-btn.flap { color: #ffff55; background: #aa0000; border-color: #ffff55; box-shadow: inset -4px -4px 0 #550000, inset 4px 4px 0 #ff5555; }
+.pad-btn.flap:active { background: #ff5555; box-shadow: inset 4px 4px 0 #550000; }
+@media (min-width: 700px) and (min-height: 600px) {
+  .controls { max-width: 480px; width: 100%; margin: 0 auto; }
+}
