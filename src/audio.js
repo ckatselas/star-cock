@@ -101,40 +101,83 @@ export const sfx = {
   },
 };
 
-// --- Original title theme: lead + bass, step sequencer with lookahead ---
-const STEP = 0.16;
-const LEAD = [
-  72, null, 76, 79, 81, 79, 76, null, 74, null, 77, 81, 79, 77, 74, null,
-  72, null, 76, 79, 84, 83, 81, 79, 77, 76, 74, 71, 72, null, 67, null,
-];
-const ROOTS = [48, 45, 50, 43, 48, 41, 43, 48];
+// --- Original music (both tunes composed for this game) ---
+const TITLE = {
+  step: 0.16,
+  lead: [
+    72, null, 76, 79, 81, 79, 76, null, 74, null, 77, 81, 79, 77, 74, null,
+    72, null, 76, 79, 84, 83, 81, 79, 77, 76, 74, 71, 72, null, 67, null,
+  ],
+  roots: [48, 45, 50, 43, 48, 41, 43, 48],
+  leadVol: 0.13,
+  style: 'drive',
+};
+
+// "Rooster Polka": an original oom-pah tune in F for gameplay
+const POLKA = {
+  step: 0.14,
+  lead: [
+    72, 69, 65, 69, 70, 74, 72, null, 70, 67, 64, 67, 69, 72, 70, null,
+    69, 72, 77, 76, 74, 72, 70, 69, 67, 70, 69, 67, 65, null, 60, null,
+  ],
+  roots: [41, 46, 48, 41, 41, 46, 48, 41],
+  chords: { 41: [65, 69, 72], 46: [65, 70, 74], 48: [64, 67, 72] },
+  leadVol: 0.07,
+  style: 'polka',
+};
 
 let musicTimer = null;
 let nextTime = 0;
 let step = 0;
+let song = null;
+let tempo = 1;
+
+function playStep(sg, s, delay) {
+  const lead = sg.lead[s];
+  if (lead) tone(midi(lead), sg.step * tempo * 0.85, { vol: sg.leadVol, delay });
+  const root = sg.roots[Math.floor(s / 4)];
+  if (sg.style === 'polka') {
+    const beat = s % 4;
+    if (beat === 0) tone(midi(root - 12), sg.step * tempo * 0.9, { type: 'triangle', vol: 0.3, delay });
+    else if (beat === 2) tone(midi(root - 5), sg.step * tempo * 0.9, { type: 'triangle', vol: 0.3, delay });
+    else {
+      sg.chords[root].forEach((m) => tone(midi(m - 12), 0.05, { vol: 0.03, delay }));
+      noise(0.025, { vol: 0.07, freq: 4500, delay });
+    }
+  } else {
+    tone(midi(s % 2 ? root + 12 : root), sg.step * 0.8, { type: 'triangle', vol: 0.35, delay });
+    if (s % 4 === 2) noise(0.04, { vol: 0.12, freq: 6000, delay });
+  }
+}
+
+function startSong(sg) {
+  if (!ctx) return;
+  if (musicTimer && song === sg) return;
+  stopSong();
+  song = sg;
+  nextTime = ctx.currentTime + 0.05;
+  step = 0;
+  musicTimer = setInterval(() => {
+    while (nextTime < ctx.currentTime + 0.25) {
+      playStep(song, step % 32, nextTime - ctx.currentTime);
+      nextTime += song.step * tempo;
+      step++;
+    }
+  }, 50);
+}
+
+function stopSong() {
+  clearInterval(musicTimer);
+  musicTimer = null;
+  song = null;
+}
 
 export const music = {
-  start() {
-    if (!ctx || musicTimer) return;
-    nextTime = ctx.currentTime + 0.05;
-    step = 0;
-    musicTimer = setInterval(() => {
-      while (nextTime < ctx.currentTime + 0.25) {
-        const s = step % 32;
-        const lead = LEAD[s];
-        const delay = nextTime - ctx.currentTime;
-        if (lead) tone(midi(lead), STEP * 0.9, { vol: 0.13, delay });
-        const root = ROOTS[Math.floor(s / 4)];
-        tone(midi(s % 2 ? root + 12 : root), STEP * 0.8, { type: 'triangle', vol: 0.35, delay });
-        if (s % 4 === 2) noise(0.04, { vol: 0.12, freq: 6000, delay });
-        nextTime += STEP;
-        step++;
-      }
-    }, 60);
+  start() { startSong(TITLE); },
+  startGame(level = 1) {
+    tempo = Math.max(0.7, 1 - (level - 1) * 0.03); // speeds up as levels climb
+    startSong(POLKA);
   },
-  stop() {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  },
+  stop: stopSong,
   get playing() { return !!musicTimer; },
 };

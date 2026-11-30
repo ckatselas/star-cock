@@ -200,6 +200,7 @@ export function createGame() {
     s.parts = [];
     setMode('ready');
     sfx.ready();
+    music.startGame(s.level);
   }
 
   function burst(x, y, n, cols) {
@@ -346,6 +347,7 @@ export function createGame() {
         if (s.lives > 0) startLevel();
         else {
           if (s.score > s.hi) { s.hi = s.score; s.newHi = true; saveHi(s.hi); sfx.hiscore(); }
+          music.stop();
           sfx.gameover();
           setMode('gameover');
         }
