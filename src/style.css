@@ -66,3 +66,19 @@ canvas {
 @media (min-width: 700px) and (min-height: 600px) {
   .controls { max-width: 480px; width: 100%; margin: 0 auto; }
 }
+
+/* Phone landscape: game on the left, controls stacked on the right */
+@media (orientation: landscape) and (max-height: 600px) {
+  .app { flex-direction: row; }
+  .screen { padding: 6px; }
+  .controls {
+    height: auto;
+    width: min(40vw, 250px);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1.4fr;
+    gap: 10px;
+    padding: 10px 10px 10px 4px;
+  }
+  .controls .flap { grid-column: 1 / span 2; grid-row: 2; font-size: 20px; }
+  .mute { right: 10px; bottom: 10px; }
+}
