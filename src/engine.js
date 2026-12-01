@@ -95,7 +95,7 @@ function levelCfg(l) {
     padSpeed: l >= 4 ? Math.min(12 + (l - 4) * 7, 48) : 0,
     wind: l >= 2 ? Math.min(6 + (l - 2) * 4, 32) : 0,
     junk: l >= 3 ? Math.min(l - 2, 6) : 0,
-    g: 38 + l * 2.5,
+    g: 62 + l * 3, // gravity: heavier rooster, gets heavier each level
     feed: Math.max(14, 32 - l * 2),
   };
 }
@@ -192,7 +192,7 @@ export function createGame() {
     s.windDir = Math.random() < 0.5 ? -1 : 1;
     s.feed = c.feed;
     s.frenzy = 0;
-    s.ch = { x: rand(30, W - 30), y: 40, vx: 0, vy: 0, face: 1, flapAnim: 0 };
+    s.ch = { x: rand(30, W - 30), y: 40, vx: 0, vy: 15, face: 1, flapAnim: 0 };
     s.pad = { x: rand(8, W - 8 - c.padW), w: c.padW, vx: c.padSpeed * (Math.random() < 0.5 ? -1 : 1), sag: 0 };
     s.junk = [];
     for (let i = 0; i < c.junk; i++) {
@@ -296,7 +296,7 @@ export function createGame() {
       ch.vx += (dir * 90 + s.wind) * dt;
       ch.vx -= ch.vx * 0.9 * dt;
       ch.vx = Math.max(-60, Math.min(60, ch.vx));
-      ch.vy = Math.min(ch.vy + c.g * dt, 130);
+      ch.vy = Math.min(ch.vy + c.g * dt, 170);
 
       s.flapCd -= dt;
       s.frenzy = Math.max(0, s.frenzy - FRENZY_DECAY * dt);
