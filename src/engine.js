@@ -175,7 +175,7 @@ export function createGame() {
     ch: { x: W / 2, y: 150, vx: 0, vy: 0, face: 1, flapAnim: 0 },
     pad: { x: W / 2 - 22, w: 44, vx: 0, sag: 0 },
     cfg: levelCfg(1), wind: 0, windDir: 1, feed: 0, junk: [], parts: [],
-    msg: [], bonus: 0, bounces: 0, frenzy: 0,
+    msg: [], bonus: 0, bounces: 0, frenzy: 0, paused: false,
   };
 
   function setMode(m) { s.mode = m; s.modeT = 0; }
@@ -261,6 +261,10 @@ export function createGame() {
     s.modeT += dt;
     const tap = s.flapEdge;
     s.flapEdge = false;
+    if (s.paused) {
+      if (tap) s.paused = false;
+      return;
+    }
     const ch = s.ch;
     const c = s.cfg;
     ch.flapAnim -= dt;
@@ -516,6 +520,10 @@ export function createGame() {
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.c === 'W' ? 2 : 1, 1);
     }
     drawHUD(ctx);
+    if (s.paused) {
+      box(ctx, ['PAUSED', '', 'TAP TO RESUME'], 110, 'b');
+      return;
+    }
 
     if (s.mode === 'title') {
       const title = 'STAR COCK';
@@ -559,5 +567,10 @@ export function createGame() {
     s.input[btn] = down;
   }
 
-  return { s, update, draw, press };
+  function pause() {
+    if (['play', 'ready', 'launch'].includes(s.mode)) s.paused = true;
+    s.input.left = s.input.right = s.input.flap = false;
+  }
+
+  return { s, update, draw, press, pause };
 }

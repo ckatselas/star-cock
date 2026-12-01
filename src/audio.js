@@ -33,6 +33,14 @@ export function setMuted(m) {
 }
 export const isMuted = () => muted;
 
+// Silence everything when the app is backgrounded; pick back up on return.
+export function suspendAudio() {
+  if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+}
+export function resumeAudio() {
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 function tone(freq, dur, { type = 'square', vol = 0.4, slide = null, delay = 0 } = {}) {

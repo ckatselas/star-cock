@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createGame, W, H } from './engine.js';
-import { initAudio, setMuted, music } from './audio.js';
+import { initAudio, setMuted, music, suspendAudio, resumeAudio } from './audio.js';
 
 const KEYS = {
   ArrowLeft: 'left', a: 'left', A: 'left',
@@ -55,6 +55,12 @@ export default function App() {
     ro.observe(screenRef.current);
     fit();
 
+    // stop sound and pause the game when the app is backgrounded / screen locked
+    const onHide = () => { suspendAudio(); game.pause(); };
+    const onVisibility = () => { if (document.hidden) onHide(); else resumeAudio(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onHide);
+
     const blockGesture = (e) => e.preventDefault();
     document.addEventListener('gesturestart', blockGesture);
     document.addEventListener('touchmove', blockGesture, { passive: false });
@@ -63,6 +69,8 @@ export default function App() {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onHide);
       document.removeEventListener('gesturestart', blockGesture);
       document.removeEventListener('touchmove', blockGesture);
       ro.disconnect();
