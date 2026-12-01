@@ -5,6 +5,9 @@ export const H = 288;
 const GROUND = 266;
 const PAD_Y = GROUND - 9;
 const SAFE_V = 38;
+const CS = 2;        // rooster draw scale (chunky 2x pixels)
+const HW = 7 * CS;   // rooster half-width
+const HH = 6 * CS;   // rooster half-height (feet offset)
 const FRENZY_MAX = 6;   // flaps-in-a-hurry before the rooster blasts off
 const FRENZY_DECAY = 1.6; // how fast the frenzy calms down per second
 const FRENZY_WARN = 3.5;
@@ -189,7 +192,7 @@ export function createGame() {
     s.windDir = Math.random() < 0.5 ? -1 : 1;
     s.feed = c.feed;
     s.frenzy = 0;
-    s.ch = { x: rand(30, W - 30), y: 32, vx: 0, vy: 0, face: 1, flapAnim: 0 };
+    s.ch = { x: rand(30, W - 30), y: 40, vx: 0, vy: 0, face: 1, flapAnim: 0 };
     s.pad = { x: rand(8, W - 8 - c.padW), w: c.padW, vx: c.padSpeed * (Math.random() < 0.5 ? -1 : 1), sag: 0 };
     s.junk = [];
     for (let i = 0; i < c.junk; i++) {
@@ -244,7 +247,7 @@ export function createGame() {
     s.bonus = 100 * s.level + s.feed * 10 + soft;
     s.score += s.bonus;
     s.msg = ch.vy < 15 ? ['FEATHER-SOFT!'] : ch.vy < 28 ? ['NICE LANDING!'] : ['PHEW! CLOSE ONE'];
-    ch.y = PAD_Y - 6;
+    ch.y = PAD_Y - HH;
     ch.vy = -75;
     s.pad.sag = 3;
     s.bounces = 0;
@@ -273,7 +276,7 @@ export function createGame() {
     });
 
     if (s.mode === 'title') {
-      ch.x = W / 2; ch.y = 168 + Math.sin(s.t * 4) * 6; ch.flapAnim = Math.sin(s.t * 16) > 0 ? 1 : 0;
+      ch.x = W / 2; ch.y = 190 + Math.sin(s.t * 4) * 6; ch.flapAnim = Math.sin(s.t * 16) > 0 ? 1 : 0;
       ch.face = Math.sin(s.t * 0.7) > 0 ? 1 : -1;
       s.pad = { x: W / 2 - 22, w: 44, vx: 0, sag: 0 };
       if (tap && s.modeT > 0.3) startGame();
@@ -312,12 +315,12 @@ export function createGame() {
         }
       }
 
-      const prevFeet = ch.y + 6;
+      const prevFeet = ch.y + HH;
       ch.x += ch.vx * dt;
       ch.y += ch.vy * dt;
-      if (ch.x < 7) { ch.x = 7; ch.vx = 0; }
-      if (ch.x > W - 7) { ch.x = W - 7; ch.vx = 0; }
-      if (ch.y < 22) { ch.y = 22; if (ch.vy < 0) ch.vy = 0; }
+      if (ch.x < HW) { ch.x = HW; ch.vx = 0; }
+      if (ch.x > W - HW) { ch.x = W - HW; ch.vx = 0; }
+      if (ch.y < 26) { ch.y = 26; if (ch.vy < 0) ch.vy = 0; }
 
       const p = s.pad;
       if (p.vx) {
@@ -331,18 +334,18 @@ export function createGame() {
         if (j.x < -14) j.x = W + 14;
         if (j.x > W + 14) j.x = -14;
         const jy = j.y + Math.sin(s.t * 1.5 + j.ph) * 4;
-        if (Math.abs(ch.x - j.x) < j.w / 2 + 4 && Math.abs(ch.y - jy) < j.h / 2 + 4) {
+        if (Math.abs(ch.x - j.x) < j.w / 2 + HW - 4 && Math.abs(ch.y - jy) < j.h / 2 + HH - 4) {
           crash(j.sat ? ['ZAPPED BY A', 'SATELLITE!'] : ['BONKED BY A', 'SPACE ROCK!']);
           return;
         }
       }
 
-      const feet = ch.y + 6;
-      if (ch.vy > 0 && prevFeet <= PAD_Y + 1 && feet >= PAD_Y && ch.x >= p.x - 3 && ch.x <= p.x + p.w + 3) {
+      const feet = ch.y + HH;
+      if (ch.vy > 0 && prevFeet <= PAD_Y + 1 && feet >= PAD_Y && ch.x >= p.x - 5 && ch.x <= p.x + p.w + 5) {
         if (ch.vy <= SAFE_V) land();
-        else { ch.y = PAD_Y - 6; crash(['TOO FAST!', 'SPLAT!']); }
+        else { ch.y = PAD_Y - HH; crash(['TOO FAST!', 'SPLAT!']); }
       } else if (feet >= GROUND) {
-        ch.y = GROUND - 6;
+        ch.y = GROUND - HH;
         crash(['MISSED THE', 'TRAMPOLINE!']);
       }
       return;
@@ -354,7 +357,7 @@ export function createGame() {
       ch.x += ch.vx * dt + Math.sin(s.t * 40) * 0.6;
       ch.flapAnim = Math.sin(s.t * 40) > 0 ? 1 : 0;
       if (Math.random() < 0.8) {
-        s.parts.push({ x: ch.x + rand(-3, 3), y: ch.y + 6, vx: rand(-15, 15), vy: rand(20, 60), life: rand(0.3, 0.7), c: Math.random() < 0.5 ? 'W' : 'Y' });
+        s.parts.push({ x: ch.x + rand(-6, 6), y: ch.y + HH, vx: rand(-15, 15), vy: rand(20, 60), life: rand(0.3, 0.7), c: Math.random() < 0.5 ? 'W' : 'Y' });
       }
       if (ch.y < -20) lostInSpace(s.msg);
       return;
@@ -370,8 +373,8 @@ export function createGame() {
         p.x += p.vx * dt;
         if (p.x < 4 || p.x + p.w > W - 4) p.vx *= -1;
       }
-      if (ch.y + 6 >= PAD_Y && ch.vy > 0) {
-        ch.y = PAD_Y - 6;
+      if (ch.y + HH >= PAD_Y && ch.vy > 0) {
+        ch.y = PAD_Y - HH;
         s.bounces++;
         ch.vy = s.bounces < 4 ? -75 / (s.bounces + 1) : 0;
         if (ch.vy) { s.pad.sag = 3; sfx.boing(0.5); }
@@ -421,7 +424,8 @@ export function createGame() {
   function drawCock(ctx) {
     const ch = s.ch;
     const set = ch.flapAnim > 0 ? SPR.up : SPR.down;
-    ctx.drawImage(set[ch.face < 0 ? 1 : 0], Math.round(ch.x - 7), Math.round(ch.y - 6));
+    const img = set[ch.face < 0 ? 1 : 0];
+    ctx.drawImage(img, Math.round(ch.x - HW), Math.round(ch.y - HH), img.width * CS, img.height * CS);
   }
 
   function drawPad(ctx) {
