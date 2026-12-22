@@ -1,13 +1,13 @@
 // Tiny Web Audio chiptune engine: square/triangle/saw oscillators + noise.
+import { onAudioGesture, playThroughSilentSwitch, setSoundWanted } from './silentSwitch.js';
+
 let ctx = null;
 let master = null;
 let muted = false;
 let noiseBuf = null;
 
 export function initAudio() {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // iOS 17+: play even with ringer switch off
-  } catch (e) { /* ignore */ }
+  playThroughSilentSwitch();
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -24,11 +24,13 @@ export function initAudio() {
       d[i] = v;
     }
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
+onAudioGesture(() => initAudio());
 
 export function setMuted(m) {
   muted = m;
+  setSoundWanted(!m);
   if (master) master.gain.setTargetAtTime(m ? 0 : 0.22, ctx.currentTime, 0.02);
 }
 export const isMuted = () => muted;

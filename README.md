@@ -31,4 +31,4 @@ npm run dev
 `base: './'` in `vite.config.js` means the build works under any repo name without changes.
 
 **iPhone tip:** in Safari, tap Share → **Add to Home Screen** to play full-screen like an app.
-Sound plays even with the silent switch on in iOS 17 and later. On older iOS versions, turn the ringer on.
+Sound plays even with the silent switch on. Use the SND button to turn it off.
